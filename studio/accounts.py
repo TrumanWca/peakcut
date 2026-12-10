@@ -837,5 +837,15 @@ def tiktok_draft_upload(acc, path: Path, caption: str):
                 "Content-Range": f"bytes {first}-{last}/{size}"})
             if r.status_code not in (200, 201, 206):
                 raise RuntimeError(f"Uploading the TikTok draft failed ({r.status_code}): {r.text[:200]}")
-    # TikTok notifies the creator; they finish and publish the draft in the TikTok app.
-    return str(box["publish_id"]), ""
+    # Wait for TikTok to accept the file and deliver the inbox notification. Publishing remains a creator action.
+    publish_id = str(box["publish_id"])
+    for _ in range(30):
+        state = _tt_post(acc, "/post/publish/status/fetch/", {"publish_id": publish_id},
+                         "Checking the TikTok draft upload")
+        status = state.get("status")
+        if status == "SEND_TO_USER_INBOX":
+            return publish_id, ""
+        if status == "FAILED":
+            raise RuntimeError("TikTok could not deliver the draft: " + str(state.get("fail_reason") or "no reason given"))
+        time.sleep(2)
+    raise RuntimeError("TikTok accepted the video upload but has not confirmed inbox delivery yet. Check TikTok before trying again.")
