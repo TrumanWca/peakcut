@@ -32,7 +32,7 @@ FB = "https://graph.facebook.com/v21.0"      # Instagram through Facebook login 
 IG_UPLOAD = "https://rupload.facebook.com/ig-api-upload/v21.0"
 IG_SCOPES = "instagram_business_basic,instagram_business_content_publish"
 TT = "https://open.tiktokapis.com/v2"
-TT_SCOPES = "user.info.basic,video.publish"
+TT_SCOPES = "user.info.basic,video.publish,video.upload"
 PLATFORM_NAMES = {"youtube": "YouTube", "instagram": "Instagram", "tiktok": "TikTok"}
 
 
@@ -718,7 +718,7 @@ def _tiktok_finish(code: str) -> dict:
         raise ValueError("PeakCut needs permission to post videos. Connect again and allow posting.")
     acc = {"id": f"tt_{tok['open_id']}", "platform": "tiktok", "name": "TikTok account", "added": time.time(),
            "open_id": tok["open_id"], "access_token": tok["access_token"], "refresh_token": tok["refresh_token"],
-           "expires": time.time() + int(tok.get("expires_in", 7200)) - 120}
+           "expires": time.time() + int(tok.get("expires_in", 7200)) - 120, "scope": str(tok.get("scope", ""))}
     try:
         info = _tiktok_creator(acc)
         acc["name"] = "@" + info["creator_username"] if info.get("creator_username") else info.get("creator_nickname") or acc["name"]
@@ -756,9 +756,12 @@ TT_PRIVACY = {"public": ["PUBLIC_TO_EVERYONE", "FOLLOWER_OF_CREATOR", "MUTUAL_FO
 
 def _tt_chunks(size: int) -> tuple:
     """(chunk size, how many). Up to 64 MB goes in one piece; bigger files in 10 MB pieces, the last one taking the rest."""
+    if size <= 0:
+        raise ValueError("The video file is empty.")
     if size <= 64_000_000:
         return size, 1
-    return 10_000_000, size // 10_000_000
+    chunk = 10_000_000
+    return chunk, size // chunk
 
 
 def tiktok_upload(acc, path: Path, caption: str, privacy: str = "public"):
@@ -808,3 +811,41 @@ def tiktok_upload(acc, path: Path, caption: str, privacy: str = "public"):
         acc["detail"] = "Posts are private until this server's TikTok app is reviewed"
         _put(acc)
     return str(ids[0]) if ids else box["publish_id"], url
+
+
+def tiktok_draft_upload(acc, path: Path):
+    """Upload a video to the creator's TikTok inbox as a draft, without publishing it."""
+    scopes = {s for s in str(acc.get("scope", "")).replace(",", " ").split() if s}
+    if "video.upload" not in scopes:
+        raise RuntimeError("TikTok draft upload needs the video.upload permission. Reconnect TikTok and approve the new permission.")
+    size = path.stat().st_size
+    chunk, count = _tt_chunks(size)
+    box = _tt_post(acc, "/post/publish/inbox/video/init/", {
+        "source_info": {"source": "FILE_UPLOAD", "video_size": size,
+                        "chunk_size": chunk, "total_chunk_count": count}},
+        "Starting the TikTok draft upload")
+    upload_url = box.get("upload_url")
+    if not upload_url or not box.get("publish_id"):
+        raise RuntimeError("TikTok did not return an upload address for this draft.")
+    with path.open("rb") as f:
+        for n in range(count):
+            first = n * chunk
+            last = size - 1 if n == count - 1 else first + chunk - 1
+            part = f.read(last - first + 1)
+            r = httpx.put(upload_url, content=part, timeout=900, headers={
+                "Content-Type": "video/mp4", "Content-Length": str(len(part)),
+                "Content-Range": f"bytes {first}-{last}/{size}"})
+            if r.status_code not in (200, 201, 206):
+                raise RuntimeError(f"Uploading the TikTok draft failed ({r.status_code}): {r.text[:200]}")
+    # Wait for TikTok to accept the file and deliver the inbox notification. Publishing remains a creator action.
+    publish_id = str(box["publish_id"])
+    for _ in range(30):
+        state = _tt_post(acc, "/post/publish/status/fetch/", {"publish_id": publish_id},
+                         "Checking the TikTok draft upload")
+        status = state.get("status")
+        if status == "SEND_TO_USER_INBOX":
+            return publish_id, ""
+        if status == "FAILED":
+            raise RuntimeError("TikTok could not deliver the draft: " + str(state.get("fail_reason") or "no reason given"))
+        time.sleep(2)
+    raise RuntimeError("TikTok accepted the video upload but has not confirmed inbox delivery yet. Check TikTok before trying again.")
