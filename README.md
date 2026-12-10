@@ -47,7 +47,8 @@ Get the open-source version only from this repository: forks and copies linked e
   and the transcript.
 - **Workspaces per creator.** Channels, clip settings, posting rules and an activity log for each creator you clip.
 - **Posting.** Connect YouTube, Instagram and TikTok in one click, then queue or auto-post finished clips, with
-  spacing and daily caps (see [DEPLOY.md](DEPLOY.md#connecting-youtube-instagram-and-tiktok) for the one-time setup).
+  spacing and daily caps. TikTok clips can also be sent to the creator's TikTok inbox as drafts, without publishing
+  them automatically (see [DEPLOY.md](DEPLOY.md#connecting-youtube-instagram-and-tiktok) for setup).
 - **No sign-in on your own computer.** It opens straight into the dashboard. On a shared server, switch accounts on
   (`PEAKCUT_ACCOUNTS=1`) for email or Google sign-in and an admin dashboard.
 - **Your own AI.** Gemini, OpenAI, Grok, Groq, OpenRouter, Claude, a local model through Ollama, or anything that
