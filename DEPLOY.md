@@ -36,9 +36,11 @@ them in `.env`, see `.env.example`). The redirect address to register is shown i
 - **Instagram** (Meta for Developers): a Business app with Instagram (API setup with Instagram login). Works with
   Creator and Business accounts. Until Meta reviews the app, only accounts added as testers can connect. Instagram
   fetches each clip from a one-hour signed link on your site, so the site needs a public https address.
-- **TikTok** (TikTok for Developers): an app with Login Kit and the Content Posting API (Direct Post), scopes
-  `user.info.basic` and `video.publish`. Until TikTok audits the app, clips are posted as private (PeakCut does
-  this by itself and says so on the account).
+- **TikTok** (TikTok for Developers): an app with Login Kit and the Content Posting API, scopes
+  `user.info.basic`, `video.publish` and `video.upload`. PeakCut keeps its existing Direct Post action; the separate
+  **Send TikTok draft** action uploads a clip to the creator's TikTok inbox for finishing and publishing in TikTok.
+  TikTok must approve the app and the requested scopes before the relevant actions are available. Until Direct Post
+  is audited, TikTok restricts direct posts to private visibility; inbox uploads are not published by PeakCut.
 
 Instagram and TikTok only accept https redirect addresses.
 
