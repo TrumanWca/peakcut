@@ -2466,6 +2466,33 @@ def apps_put(request: Request, body: dict = Body(...)):
         raise HTTPException(400, str(e))
 
 
+@app.post("/api/tiktok/drafts")
+def upload_tiktok_draft(body: dict = Body(...)):
+    """Send one finished clip to one connected TikTok account inbox, without publishing it."""
+    job = jobs.get(str(body.get("job") or ""))
+    clip = next((c for c in job["clips"] if c["id"] == str(body.get("clip") or "")), None) if job else None
+    if not job or not clip or clip.get("status") != "done":
+        raise HTTPException(404, "That finished clip could not be found.")
+    acc = accounts.get(str(body.get("account") or ""))
+    if not acc or acc.get("platform") != "tiktok":
+        raise HTTPException(400, "Choose a connected TikTok account.")
+    folder = (Path(job["dir"]) / "clips").resolve()
+    path = (folder / str(clip.get("file") or "")).resolve()
+    if path.parent != folder or not path.is_file() or path.suffix.lower() != ".mp4":
+        raise HTTPException(404, "The finished MP4 for this clip could not be found.")
+    creator = creators.get(job.get("creator")) or dict(creators.DEFAULTS, name="clips")
+    title = str(clip.get("title") or clip.get("hook") or "Clip").strip()
+    caption = posting._caption(clip, creator)
+    text = "\n\n".join(x for x in (title, caption) if x)
+    try:
+        publish_id, _url = accounts.tiktok_draft_upload(acc, path, text)
+    except Exception as e:  # noqa: BLE001 - show a safe, actionable platform error
+        raise HTTPException(400, safe.friendly(e, 350))
+    creators.log(job.get("creator"), f"Sent a draft to TikTok inbox for {acc['name']}: {title}")
+    return {"ok": True, "status": "sent_to_inbox", "account": acc["name"], "publish_id": publish_id,
+            "message": "Sent to TikTok inbox. Open TikTok to finish and publish the video."}
+
+
 @app.post("/api/posts")
 def add_posts(body: dict = Body(...)):
     job = jobs.get(str(body.get("job")))
