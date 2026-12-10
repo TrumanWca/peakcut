@@ -813,7 +813,7 @@ def tiktok_upload(acc, path: Path, caption: str, privacy: str = "public"):
     return str(ids[0]) if ids else box["publish_id"], url
 
 
-def tiktok_draft_upload(acc, path: Path, caption: str):
+def tiktok_draft_upload(acc, path: Path):
     """Upload a video to the creator's TikTok inbox as a draft, without publishing it."""
     scopes = {s for s in str(acc.get("scope", "")).replace(",", " ").split() if s}
     if "video.upload" not in scopes:
