@@ -6090,7 +6090,7 @@ function drawClipDlg(full) {
           <div class="ce2-accs">${accs.filter(a => !gone(a)).map(a => `<label class="sch-acc"><input type="checkbox" data-pacc value="${esc(a.id)}"${accs.filter(x => !gone(x)).length === 1 ? " checked" : ""}>${schPlat(a.platform)}<span>${esc(a.name)}</span></label>`).join("")}</div>
           <div class="seg ce2-when"><button type="button" data-act="cdwhen" data-k="now" aria-pressed="true">Now</button><button type="button" data-act="cdwhen" data-k="later" aria-pressed="false">Later</button></div>
           <div id="cdlater" hidden><div id="cdcal"></div><div id="schtp"></div></div>
-          ${accs.some(a => a.platform === "tiktok") ? `<button class="btn ce-go" data-act="tiktokdraft">${ic("inbox")}Send TikTok draft</button>` : ""}<button class="btn primary ce-go" data-act="cdgo">${ic("send")}Post now</button>`)
+          ${accs.some(a => a.platform === "tiktok") ? `<button class="btn ce-go" data-act="tiktokdraft">${ic("send")}Send TikTok draft</button>` : ""}<button class="btn primary ce-go" data-act="cdgo">${ic("send")}Post now</button>`)
         : `<div class="ce-empty">${ic("plug")}<span>Connect an account to post.</span><button class="btn sm" data-act="go" data-v="settings" data-t="apps">Connect</button></div>`}
         <div class="ce-foot">${c.status === "done" ? `<a class="btn sm ghost" href="${m}${esc(c.file)}?download=1">${ic("down")}Download</a>` : ""}<span class="grow"></span>
           <button class="btn sm ghost" data-act="delclip" data-j="${j.id}" data-c="${esc(c.id)}">${ic("trash")}Delete</button></div>
