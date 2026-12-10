@@ -6090,7 +6090,7 @@ function drawClipDlg(full) {
           <div class="ce2-accs">${accs.filter(a => !gone(a)).map(a => `<label class="sch-acc"><input type="checkbox" data-pacc value="${esc(a.id)}"${accs.filter(x => !gone(x)).length === 1 ? " checked" : ""}>${schPlat(a.platform)}<span>${esc(a.name)}</span></label>`).join("")}</div>
           <div class="seg ce2-when"><button type="button" data-act="cdwhen" data-k="now" aria-pressed="true">Now</button><button type="button" data-act="cdwhen" data-k="later" aria-pressed="false">Later</button></div>
           <div id="cdlater" hidden><div id="cdcal"></div><div id="schtp"></div></div>
-          <button class="btn primary ce-go" data-act="cdgo">${ic("send")}Post now</button>`)
+          ${accs.some(a => a.platform === "tiktok") ? `<button class="btn ce-go" data-act="tiktokdraft">${ic("inbox")}Send TikTok draft</button>` : ""}<button class="btn primary ce-go" data-act="cdgo">${ic("send")}Post now</button>`)
         : `<div class="ce-empty">${ic("plug")}<span>Connect an account to post.</span><button class="btn sm" data-act="go" data-v="settings" data-t="apps">Connect</button></div>`}
         <div class="ce-foot">${c.status === "done" ? `<a class="btn sm ghost" href="${m}${esc(c.file)}?download=1">${ic("down")}Download</a>` : ""}<span class="grow"></span>
           <button class="btn sm ghost" data-act="delclip" data-j="${j.id}" data-c="${esc(c.id)}">${ic("trash")}Delete</button></div>
@@ -6814,8 +6814,20 @@ document.addEventListener("click", async e => {
       const r = await send(`/api/jobs/${D.jid}/clips/${D.cid}/copy`, body); toast("Making a new clip. This one stays as it is.", "ok");
       await tick(); if (r?.clip) { D.cid = r.clip; D.tab = "post"; drawClipDlg(true); } return;
     }
+    if (a === "tiktokdraft") {
+      const chosen = $("#clipdlg [data-pacc]:checked").map(i => i.value);
+      const targets = (S.accounts || []).filter(x => x.platform === "tiktok" && chosen.includes(x.id));
+      if (!targets.length) return toast("Select at least one TikTok account first.", "bad");
+      if (!await ask("Send TikTok draft?", `This clip will be uploaded to the TikTok inbox for ${targets.length} account${targets.length === 1 ? "" : "s"}. It will not publish automatically.`, "Send draft")) return;
+      const results = await Promise.allSettled(targets.map(x => send("/api/tiktok/drafts", {job: D.jid, clip: D.cid, account: x.id})));
+      const ok = results.filter(x => x.status === "fulfilled").length;
+      const failed = results.filter(x => x.status === "rejected");
+      if (ok) toast(`Sent ${ok} TikTok draft${ok === 1 ? "" : "s"} to the inbox. Open TikTok to finish publishing.`, "ok");
+      if (failed.length) toast(failed[0].reason?.message || "A TikTok draft could not be uploaded.", "bad");
+      return tick();
+    }
     if (a === "cdgo") {
-      const accs = $$("#clipdlg [data-pacc]:checked").map(i => i.value);
+      const accs = $("#clipdlg [data-pacc]:checked").map(i => i.value);
       if (!accs.length) return toast("Pick where to post it.", "bad");
       if (D.when === "now") {
         if (!await ask("Post now?", `This clip goes to ${accs.length} account${accs.length > 1 ? "s" : ""} straight away.`, "Post now")) return;
