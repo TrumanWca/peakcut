@@ -39,8 +39,9 @@ them in `.env`, see `.env.example`). The redirect address to register is shown i
 - **TikTok** (TikTok for Developers): an app with Login Kit and the Content Posting API, scopes
   `user.info.basic`, `video.publish` and `video.upload`. PeakCut keeps its existing Direct Post action; the separate
   **Send TikTok draft** action uploads a clip to the creator's TikTok inbox for finishing and publishing in TikTok.
-  TikTok must approve the app and the requested scopes before the relevant actions are available. Until Direct Post
-  is audited, TikTok restricts direct posts to private visibility; inbox uploads are not published by PeakCut.
+  TikTok must approve the app and the requested scopes before the relevant actions are available. Draft uploads do not
+  include the caption; add it in TikTok. Until Direct Post is audited, TikTok restricts direct posts to private
+  visibility; inbox uploads are not published by PeakCut.
 
 Instagram and TikTok only accept https redirect addresses.
 
