@@ -2488,7 +2488,8 @@ def upload_tiktok_draft(body: dict = Body(...)):
         publish_id, _url = accounts.tiktok_draft_upload(acc, path, text)
     except Exception as e:  # noqa: BLE001 - show a safe, actionable platform error
         raise HTTPException(400, safe.friendly(e, 350))
-    creators.log(job.get("creator"), f"Sent a draft to TikTok inbox for {acc['name']}: {title}")
+    if job.get("creator"):
+        creators.log(job["creator"], f"Sent a draft to TikTok inbox for {acc['name']}: {title}")
     return {"ok": True, "status": "sent_to_inbox", "account": acc["name"], "publish_id": publish_id,
             "message": "Sent to TikTok inbox. Open TikTok to finish and publish the video."}
 
