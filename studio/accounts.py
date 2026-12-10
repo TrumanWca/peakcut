@@ -761,7 +761,7 @@ def _tt_chunks(size: int) -> tuple:
     if size <= 64_000_000:
         return size, 1
     chunk = 10_000_000
-    return chunk, (size + chunk - 1) // chunk
+    return chunk, size // chunk
 
 
 def tiktok_upload(acc, path: Path, caption: str, privacy: str = "public"):
