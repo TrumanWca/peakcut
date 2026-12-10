@@ -6822,7 +6822,7 @@ document.addEventListener("click", async e => {
       const results = await Promise.allSettled(targets.map(x => send("/api/tiktok/drafts", {job: D.jid, clip: D.cid, account: x.id})));
       const ok = results.filter(x => x.status === "fulfilled").length;
       const failed = results.filter(x => x.status === "rejected");
-      if (ok) toast(`Sent ${ok} TikTok draft${ok === 1 ? "" : "s"} to the inbox. Open TikTok to finish publishing.`, "ok");
+      if (ok) toast(`Sent ${ok} TikTok draft${ok === 1 ? "" : "s"} to the inbox. Add your caption and finish publishing in TikTok.`, "ok");
       if (failed.length) toast(failed[0].reason?.message || "A TikTok draft could not be uploaded.", "bad");
       return tick();
     }
